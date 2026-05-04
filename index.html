@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nasarawa IPD Campaign Dashboard</title>
+  <style>
+    :root {
+      --green: #238b57;
+      --light-green: #dff4e7;
+      --dark: #102316;
+      --muted: #5f866b;
+      --border: #cce9d6;
+      --danger: #e84c4c;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #eefaf3; color: var(--dark); }
+
+    .login-screen {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: linear-gradient(135deg, #e8f8ed, #ffffff);
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: 0 20px 60px rgba(20, 91, 55, 0.15);
+      padding: 32px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .brand-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: var(--green);
+      color: white;
+      font-size: 22px;
+    }
+
+    h1 { font-size: 24px; margin: 0; }
+    .subtitle { color: var(--muted); margin: 4px 0 0; font-size: 14px; }
+
+    label {
+      display: block;
+      margin: 16px 0 6px;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #477458;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 15px;
+    }
+
+    button {
+      width: 100%;
+      margin-top: 22px;
+      border: 0;
+      border-radius: 12px;
+      padding: 14px 16px;
+      background: var(--green);
+      color: white;
+      font-weight: 800;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    button:hover { filter: brightness(0.95); }
+    .error { color: var(--danger); min-height: 20px; margin-top: 12px; font-weight: 700; }
+    .hint { color: var(--muted); font-size: 13px; margin-top: 16px; line-height: 1.5; }
+
+    .dashboard { display: none; min-height: 100vh; }
+    .dashboard.active { display: block; }
+
+    header {
+      background: white;
+      border-bottom: 1px solid var(--border);
+      padding: 18px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .logout-btn {
+      width: auto;
+      margin: 0;
+      background: #e8f5ee;
+      color: var(--green);
+      padding: 10px 14px;
+    }
+
+    .filters {
+      background: #d7f1df;
+      border-bottom: 1px solid #a8dfbc;
+      padding: 14px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    select, input[type="date"] {
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid #badfc6;
+      background: white;
+      min-width: 170px;
+    }
+
+    main { padding: 28px; }
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      font-weight: 900;
+    }
+
+    .section-title:before {
+      content: "";
+      width: 5px;
+      height: 28px;
+      background: #4fbd85;
+      border-radius: 12px;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+    }
+
+    .spatial-grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 1.5fr) minmax(260px, 0.8fr);
+      gap: 20px;
+      margin-top: 32px;
+    }
+
+    .map-panel, .ranking-panel {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(25, 94, 61, 0.08);
+    }
+
+    .map-wrap {
+      position: relative;
+      min-height: 430px;
+      border-radius: 22px;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 25% 22%, rgba(35, 139, 87, 0.18), transparent 16%),
+        radial-gradient(circle at 70% 36%, rgba(232, 76, 76, 0.16), transparent 16%),
+        linear-gradient(135deg, #e8f7ee, #f9fffb);
+      border: 1px solid #d3eddc;
+    }
+
+    .map-shape {
+      position: absolute;
+      inset: 42px 74px;
+      border-radius: 46% 54% 50% 50% / 38% 45% 55% 62%;
+      background: rgba(35, 139, 87, 0.12);
+      border: 2px dashed rgba(35, 139, 87, 0.35);
+      transform: rotate(-5deg);
+    }
+
+    .pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: var(--green);
+      border: 3px solid white;
+      box-shadow: 0 5px 18px rgba(0,0,0,0.18);
+      cursor: pointer;
+    }
+
+    .pin.low { background: var(--danger); }
+    .pin.medium { background: #f2a93b; }
+    .pin span {
+      position: absolute;
+      left: 20px;
+      top: -12px;
+      white-space: nowrap;
+      background: white;
+      color: var(--dark);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 8px;
+      font-size: 12px;
+      font-weight: 800;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .15s ease;
+    }
+
+    .pin:hover span { opacity: 1; }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .legend i {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      margin-right: 6px;
+      vertical-align: -1px;
+    }
+
+    .rank-item {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid #e4f3ea;
+    }
+
+    .rank-item:last-child { border-bottom: 0; }
+    .bar {
+      grid-column: 1 / -1;
+      height: 8px;
+      background: #edf6f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar div {
+      height: 100%;
+      background: var(--green);
+      border-radius: 999px;
+    }
+
+    .bar.low div { background: var(--danger); }
+    .bar.medium div { background: #f2a93b; }
+
+    @media (max-width: 850px) {
+      .spatial-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: white;
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--green);
+      border-radius: 24px;
+      min-height: 190px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(25, 94, 61, 0.08);
+    }
+
+    .card.warning { border-top-color: var(--danger); }
+    .icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: #e7f6ed;
+      display: grid;
+      place-items: center;
+      margin-bottom: 28px;
+    }
+
+    .label {
+      color: #5f866b;
+      font-weight: 900;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      font-size: 13px;
+    }
+
+    .value {
+      font-size: 36px;
+      font-weight: 900;
+      margin: 8px 0 2px;
+    }
+
+    .coverage { color: #16804a; font-weight: 900; }
+    .coverage.danger { color: var(--danger); }
+    .small { color: #5f866b; font-size: 13px; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <section id="loginScreen" class="login-screen">
+    <form class="login-card" id="loginForm">
+      <div class="brand">
+        <div class="brand-icon">💉</div>
+        <div>
+          <h1>Nasarawa IPD Campaign Dashboard</h1>
+          <p class="subtitle">nOPV2 · April 2026 · Secure Access</p>
+        </div>
+      </div>
+
+      <label for="username">Username</label>
+      <input id="username" autocomplete="username" placeholder="Enter username" required />
+
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" placeholder="Enter password" required />
+
+      <button type="submit">Sign in</button>
+      <div id="error" class="error"></div>
+
+      <p class="hint">
+        Demo login: <strong>admin</strong> / <strong>Nasarawa2026!</strong><br />
+        For production, replace this browser-only demo with server-side authentication.
+      </p>
+    </form>
+  </section>
+
+  <section id="dashboard" class="dashboard">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">💉</div>
+        <div>
+          <h1>Nasarawa IPD Campaign Dashboard</h1>
+          <p class="subtitle">nOPV2 · April 2026 · Real-time Analytics</p>
+        </div>
+      </div>
+      <button class="logout-btn" id="logoutBtn">Sign out</button>
+    </header>
+
+    <div class="filters">
+      <strong>FILTER:</strong>
+      <select><option>All LGAs</option></select>
+      <select><option>All Wards</option></select>
+      <select><option>All Team Types</option></select>
+      <select><option>All Campaign Days</option></select>
+      <strong>DATE:</strong>
+      <input type="date" />
+      <span>→</span>
+      <input type="date" />
+    </div>
+
+    <main>
+      <div class="section-title">Key Performance Indicators</div>
+      <div class="cards">
+        <article class="card">
+          <div class="icon">💉</div>
+          <div class="label">Children Vaccinated (nOPV2)</div>
+          <div class="value">331,576</div>
+          <div class="coverage">21.4% coverage</div>
+          <div class="small">Target: 1,550,707</div>
+        </article>
+
+        <article class="card">
+          <div class="icon">🏘️</div>
+          <div class="label">Settlements Reached</div>
+          <div class="value">1,805</div>
+          <div class="coverage">20.1% coverage</div>
+          <div class="small">Total: 8,995 settlements</div>
+        </article>
+
+        <article class="card warning">
+          <div class="icon">🔒</div>
+          <div class="label">Insecure Settlements Reached</div>
+          <div class="value">72</div>
+          <div class="coverage danger">13.7% coverage</div>
+          <div class="small">Total: 526 insecure settlements</div>
+        </article>
+
+        <article class="card">
+          <div class="icon">🏠</div>
+          <div class="label">Households Reached</div>
+          <div class="value">160,740</div>
+          <div class="coverage">21.4% coverage</div>
+          <div class="small">Total: 751,361 households</div>
+        </article>
+
+        <article class="card warning">
+          <div class="icon">⚠️</div>
+          <div class="label">Non-compliance</div>
+          <div class="value">112</div>
+          <div class="coverage danger">24.1% resolved</div>
+          <div class="small">Resolved: 27</div>
+        </article>
+
+        <article class="card">
+          <div class="icon">🔬</div>
+          <div class="label">AFP Cases Reported</div>
+          <div class="value">31</div>
+          <div class="small">H2H + SPT + FP + TT</div>
+        </article>
+      </div>
+
+      <div class="section-title" style="margin-top: 34px;">Spatial Presentation</div>
+      <div class="spatial-grid">
+        <section class="map-panel">
+          <div class="label">LGA Coverage Map View</div>
+          <p class="small">Illustrative spatial layer showing LGA performance hotspots. Replace the placeholder coordinates with your real ward/LGA GIS data when available.</p>
+          <div class="map-wrap" aria-label="Spatial presentation of Nasarawa LGA coverage">
+            <div class="map-shape"></div>
+            <button class="pin" style="left: 34%; top: 25%;" type="button"><span>Akwanga · 24%</span></button>
+            <button class="pin medium" style="left: 48%; top: 37%;" type="button"><span>Doma · 18%</span></button>
+            <button class="pin" style="left: 64%; top: 28%;" type="button"><span>Karu · 27%</span></button>
+            <button class="pin low" style="left: 58%; top: 58%;" type="button"><span>Keffi · 13%</span></button>
+            <button class="pin medium" style="left: 38%; top: 61%;" type="button"><span>Wamba · 19%</span></button>
+            <button class="pin" style="left: 72%; top: 70%;" type="button"><span>Lafia · 25%</span></button>
+          </div>
+          <div class="legend">
+            <span><i style="background:#238b57"></i>Higher coverage</span>
+            <span><i style="background:#f2a93b"></i>Moderate coverage</span>
+            <span><i style="background:#e84c4c"></i>Low coverage / attention needed</span>
+          </div>
+        </section>
+
+        <aside class="ranking-panel">
+          <div class="label">Coverage by LGA</div>
+          <div class="rank-item"><strong>Karu</strong><strong>27%</strong><div class="bar"><div style="width:27%"></div></div></div>
+          <div class="rank-item"><strong>Lafia</strong><strong>25%</strong><div class="bar"><div style="width:25%"></div></div></div>
+          <div class="rank-item"><strong>Akwanga</strong><strong>24%</strong><div class="bar"><div style="width:24%"></div></div></div>
+          <div class="rank-item"><strong>Wamba</strong><strong>19%</strong><div class="bar medium"><div style="width:19%"></div></div></div>
+          <div class="rank-item"><strong>Doma</strong><strong>18%</strong><div class="bar medium"><div style="width:18%"></div></div></div>
+          <div class="rank-item"><strong>Keffi</strong><strong>13%</strong><div class="bar low"><div style="width:13%"></div></div></div>
+        </aside>
+      </div>
+    </main>
+  </section>
+
+  <script>
+    const DEMO_USERNAME = "admin";
+    const DEMO_PASSWORD = "Nasarawa2026!";
+
+    const loginScreen = document.getElementById("loginScreen");
+    const dashboard = document.getElementById("dashboard");
+    const loginForm = document.getElementById("loginForm");
+    const error = document.getElementById("error");
+    const logoutBtn = document.getElementById("logoutBtn");
+
+    function showDashboard() {
+      loginScreen.style.display = "none";
+      dashboard.classList.add("active");
+    }
+
+    function showLogin() {
+      loginScreen.style.display = "grid";
+      dashboard.classList.remove("active");
+    }
+
+    if (localStorage.getItem("nasarawaDashboardSignedIn") === "true") {
+      showDashboard();
+    }
+
+    loginForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value;
+
+      if (username === DEMO_USERNAME && password === DEMO_PASSWORD) {
+        localStorage.setItem("nasarawaDashboardSignedIn", "true");
+        error.textContent = "";
+        showDashboard();
+      } else {
+        error.textContent = "Incorrect username or password.";
+      }
+    });
+
+    logoutBtn.addEventListener("click", function () {
+      localStorage.removeItem("nasarawaDashboardSignedIn");
+      showLogin();
+    });
+  </script>
+</body>
+</html>
